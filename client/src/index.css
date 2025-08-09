@@ -10,7 +10,7 @@
   --card-foreground: hsl(210 25% 7.8431%);
   --popover: hsl(0 0% 100%);
   --popover-foreground: hsl(210 25% 7.8431%);
-  --primary: hsl(218 89% 35%);
+  --primary: hsl(142 76% 36%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(210 7% 46%);
   --secondary-foreground: hsl(0 0% 100%);
@@ -22,23 +22,23 @@
   --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(214 32% 91%);
   --input: hsl(214 32% 91%);
-  --ring: hsl(218 89% 35%);
+  --ring: hsl(142 76% 36%);
   --success: hsl(158 64% 52%);
   --warning: hsl(32 81% 29%);
   --error: hsl(0 84% 60%);
-  --chart-1: hsl(218 89% 35%);
+  --chart-1: hsl(142 76% 36%);
   --chart-2: hsl(158 64% 52%);
   --chart-3: hsl(32 81% 29%);
   --chart-4: hsl(210 7% 46%);
   --chart-5: hsl(0 84% 60%);
   --sidebar: hsl(180 6.6667% 97.0588%);
   --sidebar-foreground: hsl(210 25% 7.8431%);
-  --sidebar-primary: hsl(218 89% 35%);
+  --sidebar-primary: hsl(142 76% 36%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(210 40% 94%);
-  --sidebar-accent-foreground: hsl(218 89% 35%);
+  --sidebar-accent-foreground: hsl(142 76% 36%);
   --sidebar-border: hsl(205.0000 25.0000% 90.5882%);
-  --sidebar-ring: hsl(218 89% 35%);
+  --sidebar-ring: hsl(142 76% 36%);
   --font-sans: 'Inter', sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
@@ -52,7 +52,7 @@
   --card-foreground: hsl(0 0% 85.0980%);
   --popover: hsl(0 0% 0%);
   --popover-foreground: hsl(200 6.6667% 91.1765%);
-  --primary: hsl(218 89% 45%);
+  --primary: hsl(142 76% 36%);
   --primary-foreground: hsl(0 0% 100%);
   --secondary: hsl(210 7% 56%);
   --secondary-foreground: hsl(210 25% 7.8431%);
@@ -64,18 +64,18 @@
   --destructive-foreground: hsl(0 0% 100%);
   --border: hsl(210 5.2632% 14.9020%);
   --input: hsl(207.6923 27.6596% 18.4314%);
-  --ring: hsl(218 89% 45%);
+  --ring: hsl(142 76% 36%);
   --success: hsl(158 64% 52%);
   --warning: hsl(32 81% 29%);
   --error: hsl(0 84% 60%);
   --sidebar: hsl(228 9.8039% 10%);
   --sidebar-foreground: hsl(0 0% 85.0980%);
-  --sidebar-primary: hsl(218 89% 45%);
+  --sidebar-primary: hsl(142 76% 36%);
   --sidebar-primary-foreground: hsl(0 0% 100%);
   --sidebar-accent: hsl(0 0% 9.4118%);
-  --sidebar-accent-foreground: hsl(218 89% 45%);
+  --sidebar-accent-foreground: hsl(142 76% 36%);
   --sidebar-border: hsl(205.7143 15.7895% 26.0784%);
-  --sidebar-ring: hsl(218 89% 45%);
+  --sidebar-ring: hsl(142 76% 36%);
 }
 
 @layer base {

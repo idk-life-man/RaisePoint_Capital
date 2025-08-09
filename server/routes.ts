@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import { HandAnalysisService } from "./hand-analysis";
+import { pt4AnalyzerService } from "./pt4-analyzer";
 import multer from "multer";
 import { insertPlayerSchema, insertContractSchema, insertSessionSchema, insertMessageSchema } from "@shared/schema";
 
@@ -205,25 +205,13 @@ export function registerRoutes(app: Express): Server {
     limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
   });
 
-  // Hand history upload endpoint
-  app.post("/api/hand-histories/upload", upload.single('file'), async (req, res) => {
+  // PokerTracker 4 Report Upload endpoint for MTT analysis
+  app.post("/api/pt4-reports/upload", upload.single('file'), async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
-      const { gameType, stakes, method, handText } = req.body;
-      
-      if (!gameType || !stakes) {
-        return res.status(400).json({ error: "Game type and stakes are required" });
-      }
-
-      let textToProcess = handText;
-      
-      if (method === 'file' && req.file) {
-        textToProcess = req.file.buffer.toString('utf8');
-      }
-      
-      if (!textToProcess) {
-        return res.status(400).json({ error: "No hand history data provided" });
+      if (!req.file) {
+        return res.status(400).json({ error: "No PT4 report file uploaded" });
       }
 
       // Get player ID for current user
@@ -232,21 +220,71 @@ export function registerRoutes(app: Express): Server {
         return res.status(404).json({ error: "Player profile not found" });
       }
 
-      const result = await HandAnalysisService.processHandHistoryText(
+      const result = await pt4AnalyzerService.analyzePT4Report(
         player.id,
-        textToProcess,
-        gameType,
-        stakes
+        req.file.buffer.toString('utf8')
       );
 
-      res.json({
-        ...result,
-        analysisTriggered: result.handsProcessed > 0
-      });
+      res.json(result);
       
     } catch (error) {
-      console.error('Hand history upload error:', error);
-      res.status(500).json({ error: "Upload processing failed" });
+      console.error('PT4 report upload error:', error);
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : "PT4 report processing failed" 
+      });
+    }
+  });
+
+  // Get player tournament statistics
+  app.get("/api/players/:id/tournament-stats", async (req, res) => {
+    try {
+      const stats = await pt4AnalyzerService.getPlayerTournamentStats(req.params.id);
+      if (!stats) {
+        return res.status(404).json({ message: "No tournament data found for player" });
+      }
+      res.json(stats);
+    } catch (error) {
+      console.error('Error fetching tournament stats:', error);
+      res.status(500).json({ message: "Failed to fetch tournament statistics" });
+    }
+  });
+
+  // Get player edge score
+  app.get("/api/players/:id/edge-score", async (req, res) => {
+    try {
+      const edgeScore = await pt4AnalyzerService.getPlayerEdgeScore(req.params.id);
+      if (!edgeScore) {
+        return res.status(404).json({ message: "No edge score found for player" });
+      }
+      res.json(edgeScore);
+    } catch (error) {
+      console.error('Error fetching edge score:', error);
+      res.status(500).json({ message: "Failed to fetch edge score" });
+    }
+  });
+
+  // Update tournament result (manual updates by players)
+  app.put("/api/tournament-results/:id", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const result = await pt4AnalyzerService.updateTournamentResult(req.params.id, req.body);
+      res.json(result);
+    } catch (error) {
+      console.error('Error updating tournament result:', error);
+      res.status(500).json({ message: "Failed to update tournament result" });
+    }
+  });
+
+  // Get recent tournament results for a player
+  app.get("/api/players/:id/recent-tournaments", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 20;
+      const results = await pt4AnalyzerService.getRecentTournamentResults(req.params.id, limit);
+      res.json(results);
+    } catch (error) {
+      console.error('Error fetching recent tournaments:', error);
+      res.status(500).json({ message: "Failed to fetch recent tournaments" });
     }
   });
 
@@ -267,17 +305,22 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  // Trigger player analysis
+  // Trigger player MTT analysis
   app.post("/api/players/:playerId/analyze", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
     try {
       const { playerId } = req.params;
       
-      await HandAnalysisService.triggerPlayerAnalysis(playerId);
+      // Get tournament stats and edge score for existing tournaments
+      const stats = await pt4AnalyzerService.getPlayerTournamentStats(playerId);
+      const edgeScore = await pt4AnalyzerService.getPlayerEdgeScore(playerId);
       
-      const analysis = await storage.getPlayerAnalysis(playerId);
-      res.json(analysis);
+      res.json({
+        stats,
+        edgeScore,
+        message: stats ? "Tournament analysis updated" : "No tournament data available - please upload PT4 report"
+      });
       
     } catch (error) {
       console.error('Analysis error:', error);

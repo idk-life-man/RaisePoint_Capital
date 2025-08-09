@@ -7,12 +7,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Search, Star, TrendingUp, Upload, Target, BarChart3, Brain } from "lucide-react";
+import { Search, Star, TrendingUp, Upload, Target, BarChart3, Trophy } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import UploadHands from "@/components/hand-history/upload-hands";
-import RaisePointScore from "@/components/analysis/raise-point-score";
 import { apiRequest } from "@/lib/queryClient";
+import { Link } from "wouter";
 
 export default function Players() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -26,16 +25,16 @@ export default function Players() {
     queryKey: ["/api/players"],
   });
 
-  // Get player analysis for selected player
-  const { data: playerAnalysis, refetch: refetchAnalysis } = useQuery({
-    queryKey: ["/api/players", selectedPlayer?.id, "analysis"],
+  // Get player tournament stats for selected player
+  const { data: tournamentStats, refetch: refetchStats } = useQuery({
+    queryKey: ["/api/players", selectedPlayer?.id, "tournament-stats"],
     enabled: !!selectedPlayer?.id,
   });
 
-  // Get current user's analysis if they are a player
-  const { data: myAnalysis, refetch: refetchMyAnalysis } = useQuery({
-    queryKey: ["/api/players", user?.id, "analysis"],
-    enabled: !!user && user.role === 'player',
+  // Get player edge score for selected player
+  const { data: edgeScore, refetch: refetchEdgeScore } = useQuery({
+    queryKey: ["/api/players", selectedPlayer?.id, "edge-score"],
+    enabled: !!selectedPlayer?.id,
   });
 
   const refreshAnalysisMutation = useMutation({
@@ -44,8 +43,8 @@ export default function Players() {
       return await res.json();
     },
     onSuccess: () => {
-      refetchAnalysis();
-      refetchMyAnalysis();
+      refetchStats();
+      refetchEdgeScore();
       queryClient.invalidateQueries({ queryKey: ["/api/players"] });
     },
   });
@@ -107,8 +106,8 @@ export default function Players() {
           <Tabs defaultValue="players" className="w-full">
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="players">All Players</TabsTrigger>
-              <TabsTrigger value="upload">Hand History Upload</TabsTrigger>
-              <TabsTrigger value="analysis">My Analysis</TabsTrigger>
+              <TabsTrigger value="upload">PT4 Upload</TabsTrigger>
+              <TabsTrigger value="analysis">My Tournament Stats</TabsTrigger>
             </TabsList>
             
             <TabsContent value="players" className="mt-6">
@@ -228,48 +227,56 @@ export default function Players() {
             </TabsContent>
             
             <TabsContent value="upload" className="mt-6">
-              <UploadHands />
+              <div className="text-center py-8">
+                <Trophy className="w-16 h-16 text-primary/30 mx-auto mb-4" />
+                <h3 className="text-xl font-semibold text-gray-700 mb-2">
+                  Upload PokerTracker 4 Tournament Report
+                </h3>
+                <p className="text-gray-600 mb-6">
+                  Upload your PT4 tournament CSV report to analyze your MTT performance and calculate your edge score.
+                </p>
+                <Link href="/pt4-upload">
+                  <Button className="bg-primary text-white">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Go to PT4 Upload
+                  </Button>
+                </Link>
+              </div>
             </TabsContent>
             
             <TabsContent value="analysis" className="mt-6">
               {user?.role === 'player' ? (
-                <div className="space-y-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center space-x-2">
-                        <Brain className="w-5 h-5" />
-                        <span>My Raise Point Capital Analysis</span>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {myAnalysis ? (
-                        <RaisePointScore 
-                          playerAnalysis={myAnalysis}
-                          onRefreshAnalysis={() => user && refreshAnalysisMutation.mutate(user.id)}
-                          isRefreshing={refreshAnalysisMutation.isPending}
-                        />
-                      ) : (
-                        <div className="text-center py-8">
-                          <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                          <h3 className="text-lg font-semibold text-gray-700 mb-2">No Analysis Available</h3>
-                          <p className="text-gray-600 mb-4">
-                            Upload hand histories to generate your Raise Point Capital score
-                          </p>
-                          <Button onClick={() => user && refreshAnalysisMutation.mutate(user.id)}>
-                            <Upload className="w-4 h-4 mr-2" />
-                            Generate Analysis
-                          </Button>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                <div className="text-center py-8">
+                  <Trophy className="w-16 h-16 text-primary/30 mx-auto mb-4" />
+                  <h3 className="text-xl font-semibold text-gray-700 mb-2">
+                    My Tournament Statistics
+                  </h3>
+                  <p className="text-gray-600 mb-6">
+                    View your MTT performance metrics and player edge score after uploading PT4 reports.
+                  </p>
+                  <div className="flex gap-3 justify-center">
+                    <Link href="/pt4-upload">
+                      <Button className="bg-primary text-white">
+                        <Upload className="w-4 h-4 mr-2" />
+                        Upload PT4 Report
+                      </Button>
+                    </Link>
+                    <Button 
+                      variant="outline"
+                      onClick={() => user && refreshAnalysisMutation.mutate(user.id)}
+                      disabled={refreshAnalysisMutation.isPending}
+                    >
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Refresh Analysis
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="text-center py-8">
                   <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                   <h3 className="text-lg font-semibold text-gray-700 mb-2">Player Analysis</h3>
                   <p className="text-gray-600">
-                    Create a player profile to access advanced analysis features
+                    Create a player profile to access advanced tournament analysis features
                   </p>
                 </div>
               )}
@@ -277,34 +284,130 @@ export default function Players() {
           </Tabs>
         </main>
         
-        {/* Player Analysis Dialog */}
+        {/* Player Tournament Stats Dialog */}
         <Dialog open={analysisDialogOpen} onOpenChange={setAnalysisDialogOpen}>
           <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>
-                {selectedPlayer ? `${selectedPlayer.user?.fullName || selectedPlayer.user?.username} - Raise Point Analysis` : 'Player Analysis'}
+              <DialogTitle className="flex items-center gap-2">
+                <Trophy className="h-5 w-5" />
+                {selectedPlayer ? `${selectedPlayer.user?.fullName || selectedPlayer.user?.username} - Tournament Analytics` : 'Player Analytics'}
               </DialogTitle>
             </DialogHeader>
-            {selectedPlayer && playerAnalysis && (
-              <RaisePointScore 
-                playerAnalysis={playerAnalysis}
-                onRefreshAnalysis={() => refreshAnalysisMutation.mutate(selectedPlayer.id)}
-                isRefreshing={refreshAnalysisMutation.isPending}
-              />
+            
+            {selectedPlayer && (tournamentStats || edgeScore) && (
+              <div className="space-y-6">
+                {/* Edge Score Display */}
+                {edgeScore && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Target className="h-4 w-4" />
+                        Player Edge Score
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <div className="text-3xl font-bold">
+                            {parseFloat(edgeScore.overallScore).toFixed(0)}/100
+                          </div>
+                          <Badge variant="secondary">
+                            {edgeScore.tier}
+                          </Badge>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-sm text-muted-foreground">Confidence</div>
+                          <div className="font-semibold">
+                            {parseFloat(edgeScore.confidenceLevel).toFixed(0)}%
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="grid gap-2 md:grid-cols-2">
+                        <div className="flex justify-between">
+                          <span className="text-sm">Profitability</span>
+                          <span className="font-medium">
+                            {parseFloat(edgeScore.profitability).toFixed(0)}/20
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-sm">Consistency</span>
+                          <span className="font-medium">
+                            {parseFloat(edgeScore.consistency).toFixed(0)}/20
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-sm">Tournament Skill</span>
+                          <span className="font-medium">
+                            {parseFloat(edgeScore.tournamentSkill).toFixed(0)}/20
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-sm">Volume</span>
+                          <span className="font-medium">
+                            {parseFloat(edgeScore.volume).toFixed(0)}/15
+                          </span>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Tournament Stats Display */}
+                {tournamentStats && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <BarChart3 className="h-4 w-4" />
+                        Tournament Statistics
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                        <div>
+                          <div className="text-lg font-bold">
+                            ${tournamentStats.totalProfit?.toFixed(0) || '0'}
+                          </div>
+                          <div className="text-sm text-muted-foreground">Total Profit</div>
+                        </div>
+                        <div>
+                          <div className="text-lg font-bold">
+                            {tournamentStats.itmPercent?.toFixed(1) || '0.0'}%
+                          </div>
+                          <div className="text-sm text-muted-foreground">ITM%</div>
+                        </div>
+                        <div>
+                          <div className="text-lg font-bold">
+                            {tournamentStats.roi?.toFixed(1) || '0.0'}%
+                          </div>
+                          <div className="text-sm text-muted-foreground">ROI</div>
+                        </div>
+                        <div>
+                          <div className="text-lg font-bold">
+                            {tournamentStats.finalTablePercent?.toFixed(1) || '0.0'}%
+                          </div>
+                          <div className="text-sm text-muted-foreground">Final Table%</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
             )}
-            {selectedPlayer && !playerAnalysis && (
+            
+            {selectedPlayer && !tournamentStats && !edgeScore && (
               <div className="text-center py-8">
-                <Target className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-gray-700 mb-2">No Analysis Available</h3>
+                <Trophy className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-700 mb-2">No Tournament Data Available</h3>
                 <p className="text-gray-600 mb-4">
-                  This player hasn't uploaded hand histories yet
+                  This player hasn't uploaded PT4 tournament reports yet
                 </p>
                 <Button 
                   onClick={() => refreshAnalysisMutation.mutate(selectedPlayer.id)}
                   disabled={refreshAnalysisMutation.isPending}
                 >
                   <BarChart3 className="w-4 h-4 mr-2" />
-                  Generate Analysis
+                  Refresh Analysis
                 </Button>
               </div>
             )}

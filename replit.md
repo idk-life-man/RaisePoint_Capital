@@ -1,8 +1,8 @@
-# PokerStake Pro Platform
+# Raise Point Capital
 
 ## Overview
 
-PokerStake Pro is a comprehensive poker investment and staking platform that connects investors with poker players. The application enables investors to stake poker players, track performance metrics, manage contracts, and monitor returns on investment. Players can showcase their skills, provide session results, and receive backing from investors.
+Raise Point Capital is a comprehensive MTT (Multi-Table Tournament) poker investment and staking platform that connects investors with tournament poker players. The application enables investors to stake poker players, track tournament performance metrics, manage contracts, and monitor returns on investment through PokerTracker 4 report analysis. Players can upload PT4 reports to showcase their tournament skills and receive backing from investors.
 
 The platform features a full-stack TypeScript architecture with a React frontend, Express.js backend, PostgreSQL database with Drizzle ORM, and comprehensive authentication and session management.
 
@@ -42,12 +42,13 @@ Preferred communication style: Simple, everyday language.
   - Messages table for internal communication system
 
 ### Key Features Architecture
-- **Portfolio Management**: Real-time calculation of ROI, profit/loss tracking, and performance analytics
-- **Player Analytics**: Comprehensive statistics including hourly rates, variance, and game type performance
-- **Contract System**: Flexible staking agreements with profit sharing, loss limits, and duration controls
+- **MTT Portfolio Management**: Tournament-focused ROI, profit/loss tracking, and ITM% analytics
+- **PokerTracker 4 Integration**: PT4 report analysis for comprehensive tournament statistics
+- **Tournament Analytics**: ROI, ITM%, average profit per tournament, final table %, bubble analysis
+- **Contract System**: Tournament-specific staking agreements with profit sharing and buy-in limits
+- **Player Edge Scoring**: Comprehensive scoring system based on tournament metrics and trends
+- **Manual Dashboard Updates**: Players can update results that reflect on investor dashboards
 - **Messaging System**: Internal communication with read/unread status tracking
-- **Dashboard Analytics**: Real-time charts and performance visualization using Chart.js
-- **Report Generation**: Automated report creation with time-based filtering
 
 ### Development Patterns
 - **Code Organization**: Monorepo structure with shared schema and types between client and server

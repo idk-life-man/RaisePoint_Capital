@@ -13,6 +13,7 @@ import Players from "@/pages/players";
 import Contracts from "@/pages/contracts";
 import Reports from "@/pages/reports";
 import Messages from "@/pages/messages";
+import PT4Upload from "@/pages/pt4-upload";
 
 function Router() {
   return (
@@ -23,6 +24,7 @@ function Router() {
       <ProtectedRoute path="/contracts" component={Contracts} />
       <ProtectedRoute path="/reports" component={Reports} />
       <ProtectedRoute path="/messages" component={Messages} />
+      <ProtectedRoute path="/pt4-upload" component={PT4Upload} />
       <Route path="/auth" component={AuthPage} />
       <Route component={NotFound} />
     </Switch>

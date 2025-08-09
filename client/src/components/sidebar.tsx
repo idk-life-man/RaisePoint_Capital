@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery } from "@tanstack/react-query";
-import { Diamond, ChartLine, Briefcase, Users, FileText, BarChart, MessageCircle, Settings, LogOut } from "lucide-react";
+import { Diamond, ChartLine, Briefcase, Users, FileText, BarChart, MessageCircle, Upload, Settings, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -22,6 +22,7 @@ export default function Sidebar() {
     { name: "Dashboard", href: "/", icon: ChartLine },
     { name: "My Portfolio", href: "/portfolio", icon: Briefcase },
     { name: "Player Analysis", href: "/players", icon: Users },
+    { name: "PT4 Upload", href: "/pt4-upload", icon: Upload },
     { name: "Contracts", href: "/contracts", icon: FileText },
     { name: "Reports", href: "/reports", icon: BarChart },
     { name: "Messages", href: "/messages", icon: MessageCircle, badge: unreadCount || 0 },
@@ -36,8 +37,8 @@ export default function Sidebar() {
             <Diamond className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900">PokerStake</h1>
-            <p className="text-sm text-gray-500">Pro Platform</p>
+            <h1 className="text-xl font-bold text-gray-900">Raise Point</h1>
+            <p className="text-sm text-gray-500">MTT Capital</p>
           </div>
         </div>
       </div>

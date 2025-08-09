@@ -292,3 +292,96 @@ export type InsertHandHistory = typeof handHistories.$inferInsert;
 // Player Analysis types  
 export type PlayerAnalysis = typeof playerAnalysis.$inferSelect;
 export type InsertPlayerAnalysis = typeof playerAnalysis.$inferInsert;
+
+// Tournament Results table for MTT analysis  
+export const tournamentResults = pgTable('tournament_results', {
+  id: text('id').primaryKey().$defaultFn(() => nanoid()),
+  playerId: text('player_id').references(() => players.id).notNull(),
+  tournamentName: text('tournament_name').notNull(),
+  tournamentType: text('tournament_type').notNull(),
+  buyIn: numeric('buy_in', { precision: 10, scale: 2 }).notNull(),
+  rake: numeric('rake', { precision: 10, scale: 2 }).default('0'),
+  entries: integer('entries').notNull(),
+  finishPosition: integer('finish_position'),
+  prize: numeric('prize', { precision: 10, scale: 2 }).default('0'),
+  profit: numeric('profit', { precision: 10, scale: 2 }).notNull(),
+  
+  // Tournament specific metrics
+  inTheMoney: boolean('in_the_money').default(false),
+  finalTable: boolean('final_table').default(false),
+  bubble: boolean('bubble').default(false),
+  
+  // Session details
+  sessionDate: timestamp('session_date').notNull(),
+  duration: integer('duration'),
+  handsPlayed: integer('hands_played'),
+  
+  // Advanced metrics from PT4
+  vpip: numeric('vpip', { precision: 5, scale: 2 }),
+  pfr: numeric('pfr', { precision: 5, scale: 2 }),
+  aggressionFactor: numeric('aggression_factor', { precision: 5, scale: 2 }),
+  
+  // Manual update fields
+  manuallyUpdated: boolean('manually_updated').default(false),
+  notes: text('notes'),
+  
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Player Edge Score table for Raise Point Capital scoring
+export const playerEdgeScores = pgTable('player_edge_scores', {
+  id: text('id').primaryKey().$defaultFn(() => nanoid()),
+  playerId: text('player_id').references(() => players.id).notNull(),
+  
+  overallScore: numeric('overall_score', { precision: 5, scale: 2 }).notNull(),
+  profitability: numeric('profitability', { precision: 5, scale: 2 }).notNull(),
+  consistency: numeric('consistency', { precision: 5, scale: 2 }).notNull(),
+  volume: numeric('volume', { precision: 5, scale: 2 }).notNull(),
+  tournamentSkill: numeric('tournament_skill', { precision: 5, scale: 2 }).notNull(),
+  bankrollManagement: numeric('bankroll_management', { precision: 5, scale: 2 }).notNull(),
+  riskLevel: numeric('risk_level', { precision: 5, scale: 2 }).notNull(),
+  
+  tier: text('tier', { enum: ['Elite', 'Strong', 'Solid', 'Developing', 'Recreational'] }).notNull(),
+  recommendation: text('recommendation').notNull(),
+  confidenceLevel: numeric('confidence_level', { precision: 5, scale: 2 }).notNull(),
+  sampleSize: integer('sample_size').notNull(),
+  
+  analysisDate: timestamp('analysis_date').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// Tournament Results relations
+export const tournamentResultsRelations = relations(tournamentResults, ({ one }) => ({
+  player: one(players, {
+    fields: [tournamentResults.playerId],
+    references: [players.id],
+  }),
+}));
+
+// Player Edge Scores relations
+export const playerEdgeScoresRelations = relations(playerEdgeScores, ({ one }) => ({
+  player: one(players, {
+    fields: [playerEdgeScores.playerId],
+    references: [players.id],
+  }),
+}));
+
+// Tournament schemas
+export const insertTournamentResultSchema = createInsertSchema(tournamentResults).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertPlayerEdgeScoreSchema = createInsertSchema(playerEdgeScores).omit({
+  id: true,
+  analysisDate: true,
+  updatedAt: true,
+});
+
+// Tournament types
+export type TournamentResult = typeof tournamentResults.$inferSelect;
+export type InsertTournamentResult = z.infer<typeof insertTournamentResultSchema>;
+export type PlayerEdgeScore = typeof playerEdgeScores.$inferSelect;
+export type InsertPlayerEdgeScore = z.infer<typeof insertPlayerEdgeScoreSchema>;
