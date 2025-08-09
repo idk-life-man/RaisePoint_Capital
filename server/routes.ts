@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
+import { HandAnalysisService } from "./hand-analysis";
+import multer from "multer";
 import { insertPlayerSchema, insertContractSchema, insertSessionSchema, insertMessageSchema } from "@shared/schema";
 
 export function registerRoutes(app: Express): Server {
@@ -194,6 +196,112 @@ export function registerRoutes(app: Express): Server {
       });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  // Set up multer for file uploads
+  const upload = multer({ 
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 50 * 1024 * 1024 } // 50MB limit
+  });
+
+  // Hand history upload endpoint
+  app.post("/api/hand-histories/upload", upload.single('file'), async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const { gameType, stakes, method, handText } = req.body;
+      
+      if (!gameType || !stakes) {
+        return res.status(400).json({ error: "Game type and stakes are required" });
+      }
+
+      let textToProcess = handText;
+      
+      if (method === 'file' && req.file) {
+        textToProcess = req.file.buffer.toString('utf8');
+      }
+      
+      if (!textToProcess) {
+        return res.status(400).json({ error: "No hand history data provided" });
+      }
+
+      // Get player ID for current user
+      const player = await storage.getPlayerByUserId(req.user.id);
+      if (!player) {
+        return res.status(404).json({ error: "Player profile not found" });
+      }
+
+      const result = await HandAnalysisService.processHandHistoryText(
+        player.id,
+        textToProcess,
+        gameType,
+        stakes
+      );
+
+      res.json({
+        ...result,
+        analysisTriggered: result.handsProcessed > 0
+      });
+      
+    } catch (error) {
+      console.error('Hand history upload error:', error);
+      res.status(500).json({ error: "Upload processing failed" });
+    }
+  });
+
+  // Get hand histories for a player
+  app.get("/api/hand-histories/:playerId", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const { playerId } = req.params;
+      const limit = parseInt(req.query.limit as string) || 100;
+      
+      const hands = await storage.getHandHistoriesByPlayer(playerId, limit);
+      res.json(hands);
+      
+    } catch (error) {
+      console.error('Error fetching hand histories:', error);
+      res.status(500).send('Internal server error');
+    }
+  });
+
+  // Trigger player analysis
+  app.post("/api/players/:playerId/analyze", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const { playerId } = req.params;
+      
+      await HandAnalysisService.triggerPlayerAnalysis(playerId);
+      
+      const analysis = await storage.getPlayerAnalysis(playerId);
+      res.json(analysis);
+      
+    } catch (error) {
+      console.error('Analysis error:', error);
+      res.status(500).json({ error: "Analysis failed" });
+    }
+  });
+
+  // Get player analysis
+  app.get("/api/players/:playerId/analysis", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    try {
+      const { playerId } = req.params;
+      
+      const analysis = await storage.getPlayerAnalysis(playerId);
+      if (!analysis) {
+        return res.status(404).json({ error: "No analysis found" });
+      }
+      
+      res.json(analysis);
+      
+    } catch (error) {
+      console.error('Error fetching analysis:', error);
+      res.status(500).send('Internal server error');
     }
   });
 

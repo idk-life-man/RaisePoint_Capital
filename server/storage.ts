@@ -1,4 +1,4 @@
-import { users, players, contracts, sessions, portfolios, messages, type User, type InsertUser, type Player, type InsertPlayer, type Contract, type InsertContract, type Session, type InsertSession, type Portfolio, type InsertPortfolio, type Message, type InsertMessage } from "@shared/schema";
+import { users, players, contracts, sessions, portfolios, messages, handHistories, playerAnalysis, type User, type InsertUser, type Player, type InsertPlayer, type Contract, type InsertContract, type Session, type InsertSession, type Portfolio, type InsertPortfolio, type Message, type InsertMessage, type HandHistory, type InsertHandHistory, type PlayerAnalysis, type InsertPlayerAnalysis } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, sql, count } from "drizzle-orm";
 import session from "express-session";
@@ -49,6 +49,17 @@ export interface IStorage {
   // Analytics
   getPortfolioStats(investorId: string): Promise<any>;
   getPlayerPerformanceStats(playerId: string): Promise<any>;
+  
+  // Hand History operations
+  createHandHistory(handHistory: InsertHandHistory): Promise<HandHistory>;
+  getHandHistoriesByPlayer(playerId: string, limit?: number): Promise<HandHistory[]>;
+  getHandHistoryById(id: string): Promise<HandHistory | undefined>;
+  
+  // Player Analysis operations
+  createPlayerAnalysis(analysis: InsertPlayerAnalysis): Promise<PlayerAnalysis>;
+  getPlayerAnalysis(playerId: string): Promise<PlayerAnalysis | undefined>;
+  getLatestPlayerAnalysis(playerId: string): Promise<PlayerAnalysis | undefined>;
+  updatePlayerAnalysis(playerId: string, analysis: Partial<InsertPlayerAnalysis>): Promise<PlayerAnalysis | undefined>;
   
   sessionStore: any;
 }
@@ -313,6 +324,67 @@ export class DatabaseStorage implements IStorage {
     const mean = values.reduce((sum, val) => sum + val, 0) / values.length;
     const squaredDiffs = values.map(val => Math.pow(val - mean, 2));
     return squaredDiffs.reduce((sum, val) => sum + val, 0) / values.length;
+  }
+
+  // Hand History operations
+  async createHandHistory(handHistory: InsertHandHistory): Promise<HandHistory> {
+    const [hand] = await db
+      .insert(handHistories)
+      .values(handHistory)
+      .returning();
+    return hand;
+  }
+
+  async getHandHistoriesByPlayer(playerId: string, limit: number = 1000): Promise<HandHistory[]> {
+    return await db
+      .select()
+      .from(handHistories)
+      .where(eq(handHistories.playerId, playerId))
+      .orderBy(desc(handHistories.timestamp))
+      .limit(limit);
+  }
+
+  async getHandHistoryById(id: string): Promise<HandHistory | undefined> {
+    const [hand] = await db
+      .select()
+      .from(handHistories)
+      .where(eq(handHistories.id, id));
+    return hand || undefined;
+  }
+
+  // Player Analysis operations
+  async createPlayerAnalysis(analysis: InsertPlayerAnalysis): Promise<PlayerAnalysis> {
+    const [result] = await db
+      .insert(playerAnalysis)
+      .values(analysis)
+      .returning();
+    return result;
+  }
+
+  async getPlayerAnalysis(playerId: string): Promise<PlayerAnalysis | undefined> {
+    const [analysis] = await db
+      .select()
+      .from(playerAnalysis)
+      .where(eq(playerAnalysis.playerId, playerId))
+      .orderBy(desc(playerAnalysis.analysisDate))
+      .limit(1);
+    return analysis || undefined;
+  }
+
+  async getLatestPlayerAnalysis(playerId: string): Promise<PlayerAnalysis | undefined> {
+    return this.getPlayerAnalysis(playerId);
+  }
+
+  async updatePlayerAnalysis(playerId: string, analysisUpdate: Partial<InsertPlayerAnalysis>): Promise<PlayerAnalysis | undefined> {
+    const [updated] = await db
+      .update(playerAnalysis)
+      .set({
+        ...analysisUpdate,
+        updatedAt: new Date(),
+      })
+      .where(eq(playerAnalysis.playerId, playerId))
+      .returning();
+    return updated || undefined;
   }
 }
 
